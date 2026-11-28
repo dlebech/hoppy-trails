@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoppy Trails Audio</title>
+<style>
+  :root { --bg:#f4efe6; --fg:#2d2a26; --card:#fffaf2; --acc:#3f7d4e; --line:#d8cfbf; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1d1c1a; --fg:#ece6dc; --card:#2a2825; --acc:#7cc08c; --line:#45413b; } }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui, sans-serif; }
+  h1 { font-size:20px; margin:0 0 8px; } h2 { font-size:15px; margin:18px 0 8px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
+  button { font:inherit; padding:6px 10px; margin:3px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--fg); cursor:pointer; }
+  button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  #start { font-size:16px; padding:10px 18px; background:var(--acc); color:#fff; }
+  .row { display:flex; align-items:center; gap:8px; margin:4px 0; flex-wrap:wrap; }
+  .row label { width:80px; } .row input[type=range] { flex:1; min-width:140px; max-width:360px; } .row span { width:40px; font-variant-numeric:tabular-nums; }
+  #meter { height:10px; background:var(--line); border-radius:5px; overflow:hidden; max-width:420px; }
+  #meterbar { height:100%; width:0; background:var(--acc); }
+  #log { font-family:ui-monospace, monospace; font-size:12px; opacity:.8; }
+</style>
+</head>
+<body>
+<h1>Hoppy Trails — audio audition</h1>
+<section>
+  <button id="start">Start audio</button>
+  <label><input type="checkbox" id="mute"> mute</label>
+  <div class="row"><label>master</label><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"><span id="volv">0.80</span></div>
+  <div class="row"><label>music</label><input type="range" id="mvol" min="0" max="1" step="0.01" value="0.7"><span id="mvolv">0.70</span></div>
+  <div class="row"><label>pitch</label><input type="range" id="pitch" min="0.5" max="2" step="0.01" value="1"><span id="pitchv">1.00</span></div>
+  <div class="row"><label>pan</label><input type="range" id="pan" min="-1" max="1" step="0.01" value="0"><span id="panv">0.00</span></div>
+  <div class="row"><label>peak</label><div id="meter" style="flex:1"><div id="meterbar"></div></div><span id="peakv">0.00</span></div>
+</section>
+<section><h2>One-shots</h2><div id="sounds"></div>
+  <div class="row"><button id="dbl">bark ×2</button><button id="dbl2">bark2 ×3</button></div></section>
+<section><h2>Music mood</h2><div id="moods"></div></section>
+<section><h2>Ambience state</h2><div id="state"></div><button id="thunder">⚡ thunder</button>
+  <div class="row"><button data-preset="meadow">sunny meadow</button><button data-preset="forest">forest</button><button data-preset="summit">windy summit</button><button data-preset="storm">storm</button><button data-preset="night">night</button><button data-preset="stream">by the stream</button><button data-preset="inn">indoors</button><button data-preset="camp">campfire</button><button data-preset="snow">snowfield</button></div>
+</section>
+<div id="log"></div>
+<script type="module">
+import { AudioEngine, SOUND_NAMES, MUSIC_MOODS } from '../src/audio.js';
+const engine = new AudioEngine();
+window.engine = engine; window.AudioEngine = AudioEngine; window.SOUND_NAMES = SOUND_NAMES; window.MUSIC_MOODS = MUSIC_MOODS;
+const $ = (id) => document.getElementById(id);
+const FIELDS = ['wind', 'rain', 'forest', 'altitude', 'night', 'water', 'snow', 'indoors', 'fire'];
+const state = Object.fromEntries(FIELDS.map((k) => [k, 0]));
+state.forest = 0.6; state.wind = 0.3;
+window.audioState = state;
+const sliders = {};
+for (const k of FIELDS) {
+  const row = document.createElement('div'); row.className = 'row';
+  row.innerHTML = `<label>${k}</label><input type="range" min="0" max="1" step="0.01" value="${state[k]}"><span>${state[k].toFixed(2)}</span>`;
+  const inp = row.querySelector('input'), sp = row.querySelector('span');
+  inp.oninput = () => { state[k] = +inp.value; sp.textContent = state[k].toFixed(2); };
+  sliders[k] = { inp, sp }; $('state').appendChild(row);
+}
+const setState = (o) => { for (const k of FIELDS) { state[k] = o[k] ?? 0; sliders[k].inp.value = state[k]; sliders[k].sp.textContent = state[k].toFixed(2); } };
+window.setAudioState = setState;
+const PRESETS = {
+  meadow: { wind: 0.25, forest: 0.3 }, forest: { forest: 1, wind: 0.15 }, summit: { wind: 1, altitude: 1 },
+  storm: { wind: 0.8, rain: 1, forest: 0.5 }, night: { night: 1, forest: 0.6, wind: 0.1 }, stream: { water: 1, forest: 0.6, wind: 0.1 },
+  inn: { indoors: 1, wind: 0.6, rain: 0.5 }, camp: { fire: 1, night: 0.8, forest: 0.5, wind: 0.1 }, snow: { snow: 1, wind: 0.7, altitude: 0.7 },
+};
+document.querySelectorAll('[data-preset]').forEach((b) => b.onclick = () => setState(PRESETS[b.dataset.preset]));
+const opts = () => ({ pitch: +$('pitch').value, pan: +$('pan').value });
+for (const n of SOUND_NAMES) {
+  const b = document.createElement('button'); b.textContent = n; b.onclick = () => engine.play(n, opts()); $('sounds').appendChild(b);
+}
+$('dbl').onclick = () => engine.play('bark', { ...opts(), count: 2 });
+$('dbl2').onclick = () => engine.play('bark2', { ...opts(), count: 3 });
+const moodBtns = {};
+for (const m of MUSIC_MOODS) {
+  const b = document.createElement('button'); b.textContent = m; moodBtns[m] = b;
+  b.onclick = () => { engine.setMusic(m); for (const x in moodBtns) moodBtns[x].classList.toggle('on', x === m); };
+  $('moods').appendChild(b);
+}
+moodBtns.none.classList.add('on');
+let thunderFrames = 0;
+$('thunder').onclick = () => { thunderFrames = 2; };
+$('start').onclick = async () => { await engine.start(); $('start').textContent = 'Audio running'; };
+$('mute').onchange = () => engine.setMuted($('mute').checked);
+for (const [id, fn] of [['vol', (v) => engine.setVolume(v)], ['mvol', (v) => engine.setMusicVolume(v)], ['pitch', null], ['pan', null]]) {
+  $(id).oninput = () => { $(id + 'v').textContent = (+$(id).value).toFixed(2); fn && fn(+$(id).value); };
+}
+let last = performance.now(), peakHold = 0;
+window.peakMax = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  engine.update(dt, { ...state, thunder: thunderFrames-- > 0 });
+  const p = engine.getPeak(); window.peakMax = Math.max(window.peakMax, p);
+  peakHold = Math.max(p, peakHold - dt * 0.6);
+  $('meterbar').style.width = Math.min(100, peakHold * 100) + '%';
+  $('peakv').textContent = peakHold.toFixed(2);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.triggerThunder = () => { thunderFrames = 2; };
+window.testReady = true;
+</script>
+</body>
+</html>

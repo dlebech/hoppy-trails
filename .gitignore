@@ -1,0 +1,5 @@
+node_modules
+dist
+shots
+tools/blender/*/previews
+__pycache__

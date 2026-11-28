@@ -1,0 +1,16 @@
+# Brief: animated characters (Blender, headless, Python-scripted)
+Read tools/briefs/common.md first.
+Write generator scripts in tools/blender/chars/ and export to public/assets/:
+1. `dog.glb` — a border collie MIX: the star of the game, must be charming. Black & white classic collie markings (white blaze on face, white chest/collar ruff, white paws, white tail tip), fluffy plumed tail, semi-erect ears with tipped-over points, a small red bandana/collar. ~0.55 m at shoulder, ~1.0 m nose to rump.
+   Animations (glTF clips, exact names): `Idle` (breathing, tail slow wag, loop), `Walk` (loop), `Run` (bounding gallop, loop), `Sit` (static seated pose w/ gentle tail wag, loop), `Sniff` (nose to ground, sweeping head, loop), `Bark` (~0.6 s one-shot, head up-thrust), `Dig` (front paws digging, loop).
+2. `hiker.glb` — the player: a trail runner / hiker, gender-neutral stylized figure, ~1.75 m tall, small backpack, beanie or cap, bright jacket (teal or orange), shorts, trail shoes. Animations: `Idle` (loop), `Walk` (loop), `Run` (loop), `Pet` (crouch down and pet a dog at their right side, ~1.5 s, loop-able), `Cheer` (arms up one-shot ~1 s).
+3. `sheep.glb` — a fluffy alpine sheep, ~0.7 m at shoulder, cream wool, dark face & legs. Animations: `Idle` (loop, occasional head dip), `Walk` (loop).
+
+Technical requirements (strict):
+- glTF binary, Y-up (standard exporter conversion), metres, origin at ground level between the feet, character FACES +Z in glTF space (i.e. faces -Y in Blender before export). Apply all transforms.
+- Each character: ONE armature + ONE skinned mesh (join the parts), vertex colors as the active color attribute exported as COLOR_0, a single material whose Base Color is driven by the color attribute (so the exporter writes COLOR_0). Flat shading. < 4000 triangles each. No textures, no lights/cameras in the file.
+- Simplest robust rigging approach: build the body from separate primitive parts (boxes/tapered cylinders/ico-spheres), assign each part 100% rigidly to one bone via vertex groups, then join. Rigid segment skinning is perfectly fine for this low-poly style. Keep bone count small (dog ≈ 16-20 bones: root, spine, chest, neck, head, jaw(optional), ears, 4 legs x 2 segments, tail x 2-3).
+- Animations as separate Actions exported as separate glTF animations (use NLA tracks or the exporter's Actions mode; verify the names in the exported file). Loops must loop seamlessly (first frame == last frame). 24 or 30 fps. In-place (no root translation) — the game moves the character.
+- Verify: (a) parse the .glb JSON chunk with a small node or python script and print animation names, mesh count, attribute list (must include COLOR_0, JOINTS_0, WEIGHTS_0), triangle count; (b) re-import each glb into a fresh Blender scene and render preview PNGs (a 3/4 view at 2-3 different animation frames, e.g. Run mid-stride, Sit) to tools/blender/chars/previews/ and LOOK at them (Read the PNG) — fix anything that looks broken (detached limbs, inside-out normals, wrong facing, black colours). Do this judge-and-fix loop at least twice for the dog.
+- Write a short tools/blender/chars/README.md listing files, clip names + durations, and scale/orientation notes.
+Priority order: dog (most important, most polish) > hiker > sheep.
