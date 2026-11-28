@@ -5,6 +5,8 @@ A 3D browser game (three.js + cannon-es) — a narrative puzzle hike with your b
 
 **Play it in the browser: https://hoppy-trails.netlify.app**
 
+[![Hoppy Trails title screen: the hiker and the collie at the trailhead signpost in an alpine meadow](docs/title-screen.jpg)](https://hoppy-trails.netlify.app)
+
 ## Play
 
 ```sh
