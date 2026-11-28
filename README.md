@@ -3,6 +3,8 @@
 An alpine ramble for two legs, four paws, and three hidden breweries.
 A 3D browser game (three.js + cannon-es) — a narrative puzzle hike with your border collie.
 
+**Play it in the browser: https://hoppy-trails.netlify.app**
+
 ## Play
 
 ```sh
